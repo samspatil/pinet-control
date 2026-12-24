@@ -500,6 +500,8 @@ class RaspberryPiVpnMonitorAdapter:
 
     @staticmethod
     def _run(arguments: list[str]) -> "_CommandResult":
+        if arguments[:2] == ["wg", "show"]:
+            arguments = ["sudo", "-n", *arguments]
         try:
             result = subprocess.run(
                 arguments,

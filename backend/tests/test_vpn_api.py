@@ -35,6 +35,34 @@ def test_wireguard_output_parsers() -> None:
     ) == (1030, 2040)
 
 
+def test_wireguard_queries_use_noninteractive_sudo_only_for_wg_show(
+    monkeypatch,
+) -> None:
+    runner = Mock(return_value=Mock(returncode=0, stdout="", stderr=""))
+    monkeypatch.setattr("app.adapters.raspberry_pi_vpn.subprocess.run", runner)
+
+    RaspberryPiVpnMonitorAdapter._run(
+        ["wg", "show", "protonvpn", "latest-handshakes"]
+    )
+    RaspberryPiVpnMonitorAdapter._run(["ip", "-4", "route", "get", "1.1.1.1"])
+
+    assert runner.call_args_list[0].args[0] == [
+        "sudo",
+        "-n",
+        "wg",
+        "show",
+        "protonvpn",
+        "latest-handshakes",
+    ]
+    assert runner.call_args_list[1].args[0] == [
+        "ip",
+        "-4",
+        "route",
+        "get",
+        "1.1.1.1",
+    ]
+
+
 def test_tunnel_uptime_is_unknown_if_systemd_unit_not_active() -> None:
     assert RaspberryPiVpnMonitorAdapter._get_tunnel_uptime(
         {"ActiveState": "inactive", "ActiveEnterTimestampMonotonic": "100"}

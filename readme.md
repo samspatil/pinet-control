@@ -79,6 +79,36 @@ account cannot read the relevant operating-system state. Do not run the whole
 web application as root to work around permission errors; investigate the
 specific read permission needed instead.
 
+On Raspberry Pi OS, the API service account may not be allowed to read
+WireGuard peer telemetry. The backend uses non-interactive `sudo` only for its
+fixed `wg show protonvpn` read commands. Grant those exact commands, not the
+entire `wg` utility:
+
+```bash
+command -v wg
+sudo visudo -f /etc/sudoers.d/pinet-control-wg
+```
+
+Add the following line, replacing `/usr/bin/wg` if `command -v wg` returned a
+different path:
+
+```text
+pinet-monitor ALL=(root) NOPASSWD: /usr/bin/wg show protonvpn endpoints, /usr/bin/wg show protonvpn latest-handshakes, /usr/bin/wg show protonvpn transfer
+```
+
+Validate the file and test as the service account:
+
+```bash
+sudo chmod 0440 /etc/sudoers.d/pinet-control-wg
+sudo visudo -cf /etc/sudoers.d/pinet-control-wg
+sudo -u pinet-monitor sudo -n wg show protonvpn latest-handshakes
+sudo systemctl restart pinet-control
+```
+
+The firewall status may still show `Unknown` if the service account cannot
+read the host's firewall rules; this WireGuard permission does not grant
+firewall access.
+
 Build the frontend assets with:
 
 ```powershell
