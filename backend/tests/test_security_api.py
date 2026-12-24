@@ -1,3 +1,5 @@
+from unittest.mock import Mock
+
 from fastapi.testclient import TestClient
 
 from app.adapters.raspberry_pi_security import RaspberryPiSecurityMonitorAdapter
@@ -31,3 +33,27 @@ def test_forwarding_counters_sum_drop_and_reject_only() -> None:
     assert len(rules) == 3
     assert blocked_packets == 7
     assert blocked_bytes == 700
+
+
+def test_firewall_reads_use_noninteractive_sudo_only_for_fixed_commands(
+    monkeypatch,
+) -> None:
+    runner = Mock(return_value=Mock(returncode=0, stdout="", stderr=""))
+    monkeypatch.setattr("app.adapters.raspberry_pi_security.subprocess.run", runner)
+
+    firewall_commands = [
+        ["iptables", "-nvxL", "FORWARD"],
+        ["iptables", "-t", "nat", "-S"],
+        ["ip6tables", "-S", "FORWARD"],
+    ]
+    for command in firewall_commands:
+        RaspberryPiSecurityMonitorAdapter._run(command)
+    RaspberryPiSecurityMonitorAdapter._run(["sysctl", "-n", "net.ipv4.ip_forward"])
+
+    for index, command in enumerate(firewall_commands):
+        assert runner.call_args_list[index].args[0] == ["sudo", "-n", *command]
+    assert runner.call_args_list[3].args[0] == [
+        "sysctl",
+        "-n",
+        "net.ipv4.ip_forward",
+    ]

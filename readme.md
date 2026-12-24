@@ -80,34 +80,46 @@ web application as root to work around permission errors; investigate the
 specific read permission needed instead.
 
 On Raspberry Pi OS, the API service account may not be allowed to read
-WireGuard peer telemetry. The backend uses non-interactive `sudo` only for its
-fixed `wg show protonvpn` read commands. Grant those exact commands, not the
-entire `wg` utility:
+WireGuard peer telemetry or firewall rules. The backend uses non-interactive
+`sudo` only for fixed, read-only WireGuard and firewall queries. Grant those
+exact commands, not the entire utilities:
 
 ```bash
-command -v wg
+command -v wg iptables-save ip6tables-save iptables ip6tables
 sudo visudo -f /etc/sudoers.d/pinet-control-wg
 ```
 
-Add the following line, replacing `/usr/bin/wg` if `command -v wg` returned a
-different path:
+Add the following entries, replacing each command path if `command -v` returned
+a different path:
 
 ```text
-pinet-monitor ALL=(root) NOPASSWD: /usr/bin/wg show protonvpn endpoints, /usr/bin/wg show protonvpn latest-handshakes, /usr/bin/wg show protonvpn transfer
+Cmnd_Alias PINET_WG_READ = \
+    /usr/bin/wg show protonvpn endpoints, \
+    /usr/bin/wg show protonvpn latest-handshakes, \
+    /usr/bin/wg show protonvpn transfer
+Cmnd_Alias PINET_FIREWALL_READ = \
+    /usr/sbin/iptables-save, \
+    /usr/sbin/iptables-save -t nat, \
+    /usr/sbin/ip6tables-save, \
+    /usr/sbin/iptables -nvxL FORWARD, \
+    /usr/sbin/iptables -t nat -S, \
+    /usr/sbin/ip6tables -S FORWARD
+pinet-monitor ALL=(root) NOPASSWD: PINET_WG_READ, PINET_FIREWALL_READ
 ```
 
 Validate the file and test as the service account:
 
 ```bash
+sudo chown root:root /etc/sudoers.d/pinet-control-wg
 sudo chmod 0440 /etc/sudoers.d/pinet-control-wg
-sudo visudo -cf /etc/sudoers.d/pinet-control-wg
+sudo visudo -c
 sudo -u pinet-monitor sudo -n wg show protonvpn latest-handshakes
+sudo -u pinet-monitor sudo -n /usr/sbin/iptables-save -t nat
 sudo systemctl restart pinet-control
 ```
 
-The firewall status may still show `Unknown` if the service account cannot
-read the host's firewall rules; this WireGuard permission does not grant
-firewall access.
+The checks report configuration state only; even configured firewall rules do
+not prove that traffic cannot leak outside the VPN.
 
 Build the frontend assets with:
 

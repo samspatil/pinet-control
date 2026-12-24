@@ -8,6 +8,13 @@ from app.adapters.raspberry_pi_vpn import RaspberryPiVpnMonitorAdapter
 from app.schemas.security import FirewallRule, SecurityStatus
 
 
+PRIVILEGED_READ_COMMANDS = {
+    ("iptables", "-nvxL", "FORWARD"),
+    ("iptables", "-t", "nat", "-S"),
+    ("ip6tables", "-S", "FORWARD"),
+}
+
+
 class RaspberryPiSecurityMonitorAdapter:
     def __init__(
         self,
@@ -81,6 +88,8 @@ class RaspberryPiSecurityMonitorAdapter:
 
     @staticmethod
     def _run(arguments: list[str]) -> "_CommandResult":
+        if tuple(arguments) in PRIVILEGED_READ_COMMANDS:
+            arguments = ["sudo", "-n", *arguments]
         try:
             result = subprocess.run(
                 arguments,

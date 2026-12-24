@@ -19,6 +19,15 @@ from app.schemas.vpn import (
     VpnStatus,
 )
 
+PRIVILEGED_READ_COMMANDS = {
+    ("wg", "show", "protonvpn", "endpoints"),
+    ("wg", "show", "protonvpn", "latest-handshakes"),
+    ("wg", "show", "protonvpn", "transfer"),
+    ("iptables-save",),
+    ("iptables-save", "-t", "nat"),
+    ("ip6tables-save",),
+}
+
 
 class RaspberryPiVpnMonitorAdapter:
     PUBLIC_IP_URL = "https://api.ipify.org"
@@ -500,7 +509,7 @@ class RaspberryPiVpnMonitorAdapter:
 
     @staticmethod
     def _run(arguments: list[str]) -> "_CommandResult":
-        if arguments[:2] == ["wg", "show"]:
+        if tuple(arguments) in PRIVILEGED_READ_COMMANDS:
             arguments = ["sudo", "-n", *arguments]
         try:
             result = subprocess.run(
