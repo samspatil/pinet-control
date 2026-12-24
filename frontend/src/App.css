@@ -223,3 +223,41 @@ td { padding: 9px 10px; border-bottom: 1px solid #202a37; color: #9daabd; font-s
   .vpn-connection-panel { align-items: flex-start; flex-wrap: wrap; }
   .connection-indicator { margin-left: 55px; }
 }
+.security-shell small { font-size: 12px; }
+.brand small, .monitor-status small { font-size: 11px; }
+.nav-caption, .sidebar-version, .live-indicator, .eyebrow,
+.summary-copy > span, .summary-badge, .route-status, .flow-connector,
+.read-only-tag, .rules-heading span, .rules-heading b, .target-tag,
+.blocked-counter, .page-footer, .device-status, .service-state,
+.vpn-connection-copy > span, .vpn-check-row b, .page-updated {
+  font-size: 11px;
+}
+.breadcrumb { font-size: 12px; }
+.refresh-button { font-size: 12px; }
+.page-title-row p { font-size: 14px; }
+.panel-heading h2, .rules-heading h3, .flow-node strong,
+.check-copy strong, .vpn-check-row strong {
+  font-size: 14px;
+}
+.panel-heading p, .section-heading p, .check-state-label,
+.rules-heading span, .blocked-counter strong, .error-banner span,
+.error-banner button, .loading-inline, .page-updated, .vpn-detail-list dt,
+.vpn-detail-list dd, .overview-card-copy strong {
+  font-size: 12px;
+}
+.summary-copy small, .check-copy small, .error-banner strong,
+.overview-card-copy small {
+  font-size: 12px;
+}
+.verification-note { font-size: 12px; }
+.table-scroll th, .table-scroll td { font-size: 11px; }
+.page-content .interface-cell { font-size: 10px; }
+.page-content .target-tag { font-size: 10px; }
+.page-content .empty-row, .page-content .rule-list-empty { font-size: 12px; }
+.page-content .raw-rule-list code { font-size: 11px; }
+.page-content .vpn-check-row small { font-size: 11px; }
+.page-content .overview-card-copy strong { font-size: 13px; }
+@media (max-width: 420px) {
+  .breadcrumb { font-size: 11px; }
+  .table-scroll th, .table-scroll td { font-size: 10px; }
+}
