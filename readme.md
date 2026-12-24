@@ -17,6 +17,10 @@ not prove that traffic cannot leak outside the VPN.
   VPN connectivity checks
 - `GET /api/security/status` — forwarding and NAT rules, IPv6 forwarding rules,
   kill-switch configuration indicators, and DROP/REJECT packet counters
+- `/` — monitoring overview
+- `/devices` — connected device dashboard
+- `/system` — hardware, network interface, and service dashboard
+- `/vpn` — WireGuard tunnel and network checks dashboard
 - `/security` — Firewall & Security dashboard
 
 The security endpoint performs passive, read-only checks. It reports whether
@@ -58,8 +62,9 @@ npm install
 npm run dev
 ```
 
-Open the Vite URL shown in the terminal and visit `/security`. The development
-server proxies `/api` requests to `http://127.0.0.1:8000`.
+Open the Vite URL shown in the terminal. The overview and monitor pages are
+available at `/`, `/devices`, `/system`, `/vpn`, and `/security`. The
+development server proxies `/api` requests to `http://127.0.0.1:8000`.
 
 ## Production mode
 

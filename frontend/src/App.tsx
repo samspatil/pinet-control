@@ -1,29 +1,27 @@
-import { ArrowRight, Shield, ShieldCheck } from 'lucide-react'
+import DevicesPage from './pages/DevicesPage'
 import FirewallSecurityPage from './pages/FirewallSecurityPage'
+import OverviewPage from './pages/OverviewPage'
+import SystemPage from './pages/SystemPage'
+import VpnPage from './pages/VpnPage'
 import './App.css'
 
 function App() {
-  if (window.location.pathname === '/security') {
-    return <FirewallSecurityPage />
-  }
+  const path = window.location.pathname.replace(/\/+$/, '') || '/'
 
-  return (
-    <main className="landing-page">
-      <a className="brand" href="/">
-        <span className="brand-mark"><Shield size={20} /></span>
-        <span><strong>PiNet</strong><small>CONTROL CENTER</small></span>
-      </a>
-      <div className="landing-content">
-        <div className="landing-icon"><ShieldCheck size={26} /></div>
-        <div className="eyebrow">PINET CONTROL</div>
-        <h1>Network overview</h1>
-        <p>Monitor your Raspberry Pi network and review its protection status.</p>
-        <a className="primary-link" href="/security">
-          Open Firewall &amp; Security <ArrowRight size={16} />
-        </a>
-      </div>
-    </main>
-  )
+  switch (path) {
+    case '/devices':
+      return <DevicesPage />
+    case '/system':
+      return <SystemPage />
+    case '/vpn':
+      return <VpnPage />
+    case '/security':
+      return <FirewallSecurityPage />
+    case '/':
+      return <OverviewPage />
+    default:
+      return <OverviewPage />
+  }
 }
 
 export default App

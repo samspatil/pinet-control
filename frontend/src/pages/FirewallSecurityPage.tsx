@@ -1,22 +1,20 @@
-import { useEffect, useState } from 'react'
 import {
   Activity,
   ArrowDownToLine,
   ArrowRight,
   Check,
   CircleHelp,
-  Clock3,
   Globe2,
   Info,
   LockKeyhole,
   Network,
-  RefreshCw,
-  Shield,
   ShieldAlert,
   ShieldCheck,
   Wifi,
   X,
 } from 'lucide-react'
+import MonitoringLayout from '../components/MonitoringLayout'
+import usePollingApi from '../hooks/usePollingApi'
 
 type CheckState = 'configured' | 'not_configured' | 'unknown'
 
@@ -103,57 +101,9 @@ function RuleList({ rules }: { rules: string[] | null }) {
   )
 }
 
-async function requestSecurityStatus(): Promise<SecurityStatus> {
-  const response = await fetch('/api/security/status')
-  if (!response.ok) {
-    throw new Error(`Security status request failed (${response.status}).`)
-  }
-  return (await response.json()) as SecurityStatus
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : 'Unable to load firewall status.'
-}
-
 export default function FirewallSecurityPage() {
-  const [status, setStatus] = useState<SecurityStatus | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [refreshing, setRefreshing] = useState(false)
-
-  const refresh = async () => {
-    setRefreshing(true)
-    try {
-      setStatus(await requestSecurityStatus())
-      setError(null)
-    } catch (requestError) {
-      setError(errorMessage(requestError))
-    } finally {
-      setRefreshing(false)
-    }
-  }
-
-  useEffect(() => {
-    let active = true
-    const updateStatus = () => {
-      void requestSecurityStatus()
-        .then((result) => {
-          if (active) {
-            setStatus(result)
-            setError(null)
-          }
-        })
-        .catch((requestError: unknown) => {
-          if (active) setError(errorMessage(requestError))
-        })
-    }
-
-    updateStatus()
-    const timer = window.setInterval(updateStatus, 30_000)
-    return () => {
-      active = false
-      window.clearInterval(timer)
-    }
-  }, [])
+  const { data: status, error, loading, refreshing, updatedAt, refresh } =
+    usePollingApi<SecurityStatus>('/api/security/status')
 
   const ruleConfig = status?.kill_switch.rules_configured
   const summaryState: CheckState =
@@ -162,7 +112,7 @@ export default function FirewallSecurityPage() {
       : ruleConfig === false
         ? 'not_configured'
         : 'unknown'
-  const isLoading = !status && !error
+  const isLoading = loading && !status
   const killSwitchLabel = isLoading
     ? 'Checking…'
     : ruleConfig === true
@@ -174,47 +124,18 @@ export default function FirewallSecurityPage() {
   const dnsState = status?.kill_switch.dns_redirection.state ?? 'unknown'
 
   return (
-    <div className="security-shell">
-      <aside className="sidebar">
-        <a className="brand" href="/" aria-label="PiNet Control home">
-          <span className="brand-mark"><Shield size={19} /></span>
-          <span><strong>PiNet</strong><small>CONTROL CENTER</small></span>
-        </a>
-        <div className="nav-caption">MONITORING</div>
-        <nav aria-label="Main navigation">
-          <a className="nav-item" href="/"><Activity size={17} /> Overview</a>
-          <a className="nav-item nav-active" href="/security">
-            <LockKeyhole size={17} /> Firewall &amp; Security
-          </a>
-        </nav>
-        <div className="sidebar-bottom">
-          <div className="monitor-status">
-            <span className="monitor-dot" />
-            <span><strong>Read-only monitor</strong><small>Configuration is unchanged</small></span>
-          </div>
-          <span className="sidebar-version">PINET CONTROL <i>·</i> v0.1</span>
-        </div>
-      </aside>
-
-      <main className="security-main">
-        <header className="topbar">
-          <div className="breadcrumb"><a href="/">Monitoring</a><span>/</span><strong>Firewall &amp; Security</strong></div>
-          <div className="topbar-actions">
-            <span className="live-indicator"><i /> LIVE MONITORING</span>
-            <button type="button" className="refresh-button" onClick={() => void refresh()} disabled={refreshing}>
-              <RefreshCw size={15} className={refreshing ? 'spinning' : ''} /> Refresh
-            </button>
-          </div>
-        </header>
-
-        <div className="page-content">
+    <MonitoringLayout
+      activePage="security"
+      onRefresh={() => void refresh()}
+      refreshing={refreshing}
+      updatedAt={updatedAt}
+    >
           <section className="page-title-row">
             <div>
               <div className="eyebrow"><ShieldCheck size={14} /> NETWORK PROTECTION</div>
               <h1>Firewall &amp; Security</h1>
               <p>Review how traffic is routed, filtered, and protected.</p>
             </div>
-            <div className="updated-time"><Clock3 size={14} /> Updated {status ? new Date(status.updated_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—'}</div>
           </section>
 
           {error && (
@@ -313,8 +234,6 @@ export default function FirewallSecurityPage() {
           </section>
 
           <footer className="page-footer"><span><ShieldCheck size={14} /> PiNet Control monitors without modifying firewall rules.</span><span><Activity size={14} /> Auto-refresh every 30 seconds</span></footer>
-        </div>
-      </main>
-    </div>
+    </MonitoringLayout>
   )
 }
